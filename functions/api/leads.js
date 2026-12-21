@@ -29,7 +29,7 @@ export async function onRequest({request,env}){
    const key=env.SUPABASE_SERVICE_ROLE_KEY
    if(!key||!env.SUPABASE_URL)return reply({},503)
    const result=await fetch(env.SUPABASE_URL+'/rest/v1/fudiyu_leads'+filter,{
-    method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(row)})
+    method,headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(row)})
    if(!result.ok)return reply({},502)
    records=await result.json()
   }
@@ -38,4 +38,3 @@ export async function onRequest({request,env}){
  }catch{return reply({},503)}
 }
 function dataId(filter){return filter.split('eq.')[1]}
-
