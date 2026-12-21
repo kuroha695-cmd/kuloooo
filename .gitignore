@@ -1,0 +1,7 @@
+.env*
+.dev.vars*
+*.sqlite*
+*.db*
+.local/
+node_modules/
+.wrangler/
