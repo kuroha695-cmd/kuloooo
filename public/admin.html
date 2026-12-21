@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>富蒂宇 · 询盘管理</title>
+<style>body{font:16px/1.65 system-ui;color:#173d34;background:#f6f5f0;max-width:900px;margin:6vh auto;padding:18px}article,input,select,button{padding:12px;border:1px solid #dadfdc;border-radius:6px;background:white;font:inherit}article{margin:16px auto;padding:24px;overflow-wrap:anywhere;white-space:pre-wrap}button{background:#173d34;color:white;cursor:pointer}small{color:#65726b}input{max-width:65%}</style>
+<small>FU DIYU TEXTILE</small><h1>采购询盘</h1>
+<form><input type=password required placeholder="管理密钥" autocomplete="off"> <button>查看询盘</button></form>
+<section hidden><input type=search placeholder="搜索客户、货号或邮箱"> <button onclick="refresh()">刷新</button> <button onclick="location.reload()">退出</button></section>
+<p role=status></p><main></main>
+<script>
+const $=s=>document.querySelector(s)
+let key='',rows=[]
+async function api(data){
+ const r=await fetch('/api/leads',{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},method:data?'PATCH':'GET',body:JSON.stringify(data)})
+ if(!r.ok)throw Error()
+ return r.json()
+}
+$('form').onsubmit=e=>{e.preventDefault();key=$('input').value;refresh()}
+async function refresh(){
+ try{rows=await api();$('form').hidden=true;$('input').value='';$('section').hidden=false;render()}
+ catch{$('p').textContent='读取失败，请检查管理密钥或网络。'}
+}
+$('section input').oninput=render
+function render(){
+ $('main').replaceChildren()
+ const list=rows.filter(r=>JSON.stringify(r).toLowerCase().includes($('section input').value.trim().toLowerCase()))
+ $('p').textContent=list.length+' 条记录'
+ for(const r of list){
+ const a=document.createElement('article'),s=document.createElement('select')
+ a.textContent=[new Date(r.created_at).toLocaleString(),r.company+' · '+r.name+' '+r.country,r.email+' '+r.whatsapp,r.fabric+(r.qty?' · '+r.qty+' kg':''),r.message,''].join('\n')
+ ;['新询盘','已联系','已报价','已寄样','已成交','已流失'].forEach((v,i)=>s.add(new Option(v,i,false,i===r.status)))
+ s.onchange=async()=>{s.disabled=true;try{await api({id:r.id,status:+s.value});r.status=+s.value;$('p').textContent='已保存'}catch{s.value=r.status;$('p').textContent='保存失败，请重试'}finally{s.disabled=false}}
+ a.append(s);$('main').append(a)
+ }
+}
+</script></html>
